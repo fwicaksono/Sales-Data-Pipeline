@@ -1,0 +1,231 @@
+You are a senior data architect and data engineer.
+
+I am designing a production-grade, containerized modern data platform using a lakehouse architecture. The system is modular, fully orchestrated, and runs in a Docker-based environment.
+
+Your task is NOT only to analyze the architecture, but also to DESIGN and GENERATE a production-ready project structure and codebase.
+
+---
+
+## 🧩 Architecture Overview
+
+### ⚙️ Orchestration — Apache Airflow
+- Central orchestration using DAGs
+- Each layer has its own DAG:
+  - bronze_dag
+  - silver_dag
+  - gold_dag
+  - serving_dag
+- Handles:
+  - scheduling
+  - retries
+  - dependencies between layers
+  - logging
+  - alerting
+
+---
+
+### 🐳 Containerization — Docker
+All components are containerized:
+
+- Apache Airflow (scheduler, webserver, workers)
+- Apache Spark
+- MinIO (S3-compatible object storage)
+- PostgreSQL (serving layer + Airflow metadata DB)
+- Great Expectations (data validation)
+- dbt (transformation)
+
+---
+
+## 📂 Data Source
+- Monthly batch CSV files
+- Stored in: dataset/2023/
+- Uploaded via file drop
+
+System behavior:
+- Multiple months can exist at once
+- When a new monthly file is added → pipeline should automatically trigger
+- Pipeline should detect and process only new/unprocessed files (incremental ingestion)
+
+---
+
+## 🥉 Bronze Layer — Raw Ingestion
+
+Triggered by: Airflow (bronze_dag)
+
+Steps:
+1. Spark reads CSV files (spark.read.csv)
+2. Great Expectations validates:
+   - schema
+   - data types
+
+Output:
+- Valid → Iceberg raw_table (append-only, snapshot)
+- Invalid → quarantine/logging
+
+Storage:
+- Apache Iceberg on MinIO (Parquet)
+
+---
+
+## 🥈 Silver Layer — Data Refinement
+
+Triggered by: Airflow (silver_dag)
+
+Steps:
+1. Spark processing:
+   - deduplication
+   - null handling
+   - standardization
+2. Great Expectations:
+   - business rules
+   - logical validation
+
+Output:
+- Valid → Iceberg refined_table (upsert / merge)
+- Invalid → alerting system
+
+---
+
+## 🥇 Gold Layer — Analytics
+
+Triggered by: Airflow (gold_dag)
+
+Steps:
+1. dbt-spark transformations:
+   - joins
+   - aggregations
+   - metrics
+2. Modeling:
+   - star schema (fact & dimension tables)
+
+Output:
+- Iceberg analytical_marts
+
+---
+
+## 🗄️ Storage Layer
+
+MinIO:
+- S3-compatible object storage
+- Stores all Iceberg tables
+- Supports:
+  - versioning
+  - time travel
+
+---
+
+## 📊 Serving Layer
+
+Triggered by: Airflow (serving_dag)
+
+Steps:
+1. Export Gold data → PostgreSQL
+2. PostgreSQL acts as serving layer
+
+---
+
+## 🔁 End-to-End Flow
+
+CSV → Bronze → Silver → Gold → PostgreSQL
+
+All transitions orchestrated by Airflow.
+
+---
+
+# 🎯 TASKS
+
+## Part 1 — Architecture Understanding
+1. Identify what type of system/application this is
+2. Identify the architectural pattern
+3. Suggest real-world use cases
+4. Define datasets/entities per layer
+
+---
+
+## Part 2 — PRODUCTION IMPLEMENTATION (IMPORTANT)
+
+Design a **production-ready project structure** with the following requirements:
+
+### 1. Folder Structure
+- Must be clean, modular, and scalable
+- Easy to understand for new engineers
+- Follow best practices (separation of concerns)
+
+Include:
+- Airflow DAGs
+- Spark jobs
+- dbt project
+- Great Expectations config
+- Docker setup
+- Config files
+- Utilities/helpers
+
+---
+
+### 2. Provide Folder Tree Example
+
+Example format:
+
+project-root/
+│── airflow/
+│── spark/
+│── dbt/
+│── great_expectations/
+│── docker/
+│── configs/
+│── scripts/
+│── data/
+
+Make it detailed and realistic (production-level).
+
+---
+
+### 3. Code Generation
+
+Generate example code for:
+
+#### Airflow
+- DAG for bronze layer
+- DAG dependency between layers
+- File sensor / trigger for new monthly CSV
+
+#### Spark
+- CSV ingestion script
+- Transformation logic (silver layer)
+
+#### Great Expectations
+- Sample expectation suite
+
+#### dbt
+- Sample model (fact table)
+
+#### Docker
+- docker-compose.yml for all services
+
+---
+
+### 4. Data Engineering Best Practices
+
+Explain and implement:
+- Incremental processing (only new files)
+- Idempotent pipelines
+- Logging & monitoring
+- Error handling
+- Data quality enforcement
+
+---
+
+## ⚠️ Instructions
+
+- Be highly technical and specific
+- Do NOT give generic explanations
+- Think like a senior data engineer in production
+- The structure must be clean, scalable, and easy to navigate
+- Code should be realistic (not pseudo if possible)
+- Prioritize clarity and maintainability
+
+---
+
+## 💡 Goal
+
+I want a **real-world, portfolio-ready data platform project** that looks like it could run in production.

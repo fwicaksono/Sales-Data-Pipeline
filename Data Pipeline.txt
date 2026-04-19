@@ -1,0 +1,99 @@
+graph TD
+
+%% ========================
+%% ORCHESTRATION
+%% ========================
+subgraph ORCH ["⚡ Orchestration"]
+    direction TB
+    A1{{"<b>Apache Airflow</b><br/>DAGs & Task Scheduling"}}
+end
+
+%% ========================
+%% INGESTION PHASE
+%% ========================
+subgraph SRC ["📂 External Sources"]
+    B1[("<b>Raw CSV Files</b><br/>Daily Batch Uploads<br/><i>Tech: File Uploads / SFTP / Cloud Storage</i>")]
+end
+
+%% ========================
+%% BRONZE: RAW INGESTION
+%% ========================
+subgraph BRONZE ["🥉 Bronze Layer (Ingest & Validate)"]
+    direction TB
+    C1["<b>Spark Session</b><br/>spark.read.csv()<br/><i>⚡ Triggered by Airflow</i><br/>Tech: Apache Spark"]
+    E1["<b>Great Expectations (v1)</b><br/>Schema & Type Check<br/>Tech: Great Expectations"]
+    C2[("<b>Iceberg: raw_table</b><br/>Append-only / Snapshot<br/>Tech: Apache Iceberg + MinIO")]
+    
+    C1 --> E1
+    E1 -- "Pass" --> C2
+    E1 -- "Fail" --> ERR1[/"Quarantine / Log"/]
+end
+
+%% ========================
+%% SILVER: REFINEMENT
+%% ========================
+subgraph SILVER ["🥈 Silver Layer (Clean & Curate)"]
+    direction TB
+    F1["<b>Spark Processing</b><br/>Dedup, Null Handling,<br/>Date Formatting<br/><i>⚡ Triggered by Airflow</i><br/>Tech: Apache Spark"]
+    G1["<b>Great Expectations (v2)</b><br/>Business Rules<br/>Tech: Great Expectations"]
+    F2[("<b>Iceberg: refined_table</b><br/>Upsert / Merge Into<br/>Tech: Apache Iceberg + MinIO")]
+    
+    F1 --> G1
+    G1 -- "Valid" --> F2
+    G1 -- "Invalid" --> ERR2[/"Alerting System"/]
+end
+
+%% ========================
+%% GOLD: ANALYTICS
+%% ========================
+subgraph GOLD ["🥇 Gold Layer (Knowledge)"]
+    direction TB
+    H1["<b>dbt-spark</b><br/>SQL Modeling & Joins<br/><i>⚡ Triggered by Airflow</i><br/>Tech: dbt + Spark SQL"]
+    H2[("<b>Iceberg: analytical_marts</b><br/>Star Schema (Fact/Dim)<br/>Tech: Apache Iceberg + MinIO")]
+    
+    H1 --> H2
+end
+
+%% ========================
+%% STORAGE & SERVING
+%% ========================
+subgraph STORAGE ["🗄️ Storage Engine"]
+    D1[("<b>MinIO</b><br/>S3-Compatible Object Storage<br/>Tech: MinIO / Parquet Files")]
+end
+
+subgraph SERVING ["📊 Consumption & BI"]
+    I1[("<b>PostgreSQL</b><br/>Serving Layer / Cached Data<br/><i>⚡ Triggered by Airflow</i><br/>Tech: PostgreSQL")]
+    J1["<b>Metabase</b><br/>Interactive Dashboards<br/>Tech: Metabase"]
+    
+    I1 --> J1
+end
+
+%% ========================
+%% CONNECTIONS
+%% ========================
+
+%% Orchestration (Airflow triggers)
+A1 --> C1
+A1 --> F1
+A1 --> H1
+A1 --> I1
+
+%% Data Flow
+B1 --> C1
+C2 --> F1
+F2 --> H1
+
+%% Storage
+C2 & F2 & H2 -.-> D1
+
+%% Serving
+H2 -- "Sync/Export" --> I1
+
+%% Styling
+style A1 fill:#007D8A,color:#fff,stroke:#004d57,stroke-width:2px
+style D1 fill:#333,color:#fff
+style E1 fill:#FF9900,color:#fff
+style G1 fill:#FF9900,color:#fff
+style J1 fill:#5045e4,color:#fff
+style ERR1 fill:#FF0000,color:#fff,stroke-width:2px
+style ERR2 fill:#FF0000,color:#fff,stroke-width:2px

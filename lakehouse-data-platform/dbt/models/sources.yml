@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: lakehouse
+    schema: silver
+    tables:
+      - name: refined_customers
+      - name: refined_orders
+      - name: refined_products
+      - name: refined_location

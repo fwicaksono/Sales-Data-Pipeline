@@ -1,0 +1,2 @@
+CREATE DATABASE serving;
+GRANT ALL PRIVILEGES ON DATABASE serving TO airflow;

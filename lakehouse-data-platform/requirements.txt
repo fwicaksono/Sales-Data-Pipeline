@@ -1,0 +1,6 @@
+pytest
+dbt-postgres
+dbt-spark
+great_expectations
+pyspark==3.4.1
+apache-airflow-providers-apache-spark

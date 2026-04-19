@@ -1,0 +1,10 @@
+lakehouse_profile:
+  target: dev
+  outputs:
+    dev:
+      type: spark
+      method: thrift
+      host: spark-master
+      port: 10000
+      user: airflow
+      schema: gold
